@@ -14,8 +14,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ExcelSendLark",
-  description: "Send Lark messages from Excel",
+  title: "Excel 发送飞书消息",
+  description: "从 Excel 批量发送飞书消息",
 };
 
 export default function RootLayout({

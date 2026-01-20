@@ -11,10 +11,16 @@ export const parseExcel = (file: File): Promise<ExcelData> => {
         reader.onload = (e) => {
             try {
                 const data = e.target?.result;
-                const workbook = XLSX.read(data, { type: "binary" });
+                const workbook = XLSX.read(data, { type: "binary", cellDates: true });
                 const sheetName = workbook.SheetNames[0];
                 const sheet = workbook.Sheets[sheetName];
-                const jsonData = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+                // raw: false forces xlsx to return the formatted string (what looks like in Excel)
+                // dateNF sets a default format if the cell doesn't have one
+                const jsonData = XLSX.utils.sheet_to_json(sheet, {
+                    header: 1,
+                    raw: false,
+                    dateNF: 'yyyy-mm-dd'
+                });
 
                 if (jsonData.length === 0) {
                     resolve({ headers: [], data: [] });

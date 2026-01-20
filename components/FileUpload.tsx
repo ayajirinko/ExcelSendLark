@@ -50,12 +50,14 @@ export function FileUpload({ onFileSelect, className }: FileUploadProps) {
                 )}
             </div>
             <div>
-                <p className="font-medium text-lg">
-                    {isDragActive ? "Drop the file here" : "Click or drag Excel file"}
-                </p>
-                <p className="text-sm text-muted-foreground mt-1">
-                    Supports .xlsx, .xls
-                </p>
+                <div>
+                    <p className="font-medium text-lg">
+                        {isDragActive ? "拖拽文件到这里" : "点击或拖拽上传 Excel 文件"}
+                    </p>
+                    <p className="text-sm text-muted-foreground mt-1">
+                        支持 .xlsx, .xls 格式
+                    </p>
+                </div>
             </div>
         </Card>
     );

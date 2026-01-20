@@ -11,7 +11,8 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { User, MessageSquare } from "lucide-react";
+import { User, MessageSquare, ArrowUp, ArrowDown } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 interface ColumnSelectorProps {
     headers: string[];
@@ -36,21 +37,29 @@ export function ColumnSelector({
         }
     };
 
+    const moveField = (index: number, direction: number) => {
+        const newFields = [...contentFields];
+        const temp = newFields[index];
+        newFields[index] = newFields[index + direction];
+        newFields[index + direction] = temp;
+        setContentFields(newFields);
+    };
+
     return (
         <div className="grid md:grid-cols-2 gap-6">
             <Card>
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2 text-lg">
                         <User className="w-5 h-5 text-primary" />
-                        Select Recipient
+                        选择接收人
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
                     <div className="space-y-2">
-                        <Label>Person Field (User ID/Email/Mobile)</Label>
+                        <Label>人员字段 (User ID/邮箱/手机号)</Label>
                         <Select value={personField} onValueChange={setPersonField}>
                             <SelectTrigger>
-                                <SelectValue placeholder="Select column..." />
+                                <SelectValue placeholder="选择列..." />
                             </SelectTrigger>
                             <SelectContent>
                                 {headers.map((h) => (
@@ -61,7 +70,7 @@ export function ColumnSelector({
                             </SelectContent>
                         </Select>
                         <p className="text-sm text-muted-foreground">
-                            This column identifies who will receive the message.
+                            此列将用于确定消息发送对象。
                         </p>
                     </div>
                 </CardContent>
@@ -71,34 +80,69 @@ export function ColumnSelector({
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2 text-lg">
                         <MessageSquare className="w-5 h-5 text-primary" />
-                        Select Content
+                        选择发送内容
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <div className="space-y-2">
-                        <Label>Message Content Fields (Multi-select)</Label>
-                        <ScrollArea className="h-[200px] w-full rounded-md border p-4">
-                            <div className="space-y-4">
-                                {headers.map((h) => (
-                                    <div key={h} className="flex items-center space-x-2">
-                                        <Checkbox
-                                            id={`content-${h}`}
-                                            checked={contentFields.includes(h)}
-                                            onCheckedChange={() => toggleContentField(h)}
-                                        />
-                                        <Label
-                                            htmlFor={`content-${h}`}
-                                            className="text-sm font-normal cursor-pointer w-full"
-                                        >
-                                            {h}
-                                        </Label>
-                                    </div>
-                                ))}
+                    <div className="space-y-4">
+                        <div className="space-y-2">
+                            <Label>所有字段 (勾选以添加)</Label>
+                            <ScrollArea className="h-[200px] w-full rounded-md border p-4">
+                                <div className="space-y-4">
+                                    {headers.map((h) => (
+                                        <div key={h} className="flex items-center space-x-2">
+                                            <Checkbox
+                                                id={`content-${h}`}
+                                                checked={contentFields.includes(h)}
+                                                onCheckedChange={() => toggleContentField(h)}
+                                            />
+                                            <Label
+                                                htmlFor={`content-${h}`}
+                                                className="text-sm font-normal cursor-pointer w-full select-none"
+                                            >
+                                                {h}
+                                            </Label>
+                                        </div>
+                                    ))}
+                                </div>
+                            </ScrollArea>
+                        </div>
+
+                        {contentFields.length > 0 && (
+                            <div className="space-y-2 pt-2 border-t">
+                                <Label>已选字段顺序 (点击调整)</Label>
+                                <div className="space-y-2 max-h-[200px] overflow-y-auto pr-1">
+                                    {contentFields.map((field, index) => (
+                                        <div key={field} className="flex items-center justify-between p-2 rounded-md bg-muted/50 border">
+                                            <span className="text-sm truncate mr-2">{field}</span>
+                                            <div className="flex items-center gap-1">
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    className="h-6 w-6"
+                                                    disabled={index === 0}
+                                                    onClick={() => moveField(index, -1)}
+                                                >
+                                                    <ArrowUp className="h-4 w-4" />
+                                                </Button>
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    className="h-6 w-6"
+                                                    disabled={index === contentFields.length - 1}
+                                                    onClick={() => moveField(index, 1)}
+                                                >
+                                                    <ArrowDown className="h-4 w-4" />
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                                <p className="text-xs text-muted-foreground">
+                                    调整顺序将直接影响消息内容的排列。
+                                </p>
                             </div>
-                        </ScrollArea>
-                        <p className="text-sm text-muted-foreground">
-                            Selected fields will be sent as message lines.
-                        </p>
+                        )}
                     </div>
                 </CardContent>
             </Card>

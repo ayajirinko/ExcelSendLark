@@ -4,6 +4,7 @@ import { useState } from "react";
 import { FileUpload } from "@/components/FileUpload";
 import { ColumnSelector } from "@/components/ColumnSelector";
 import { parseExcel, ExcelData } from "@/lib/excel";
+import { MessagePreview } from "@/components/MessagePreview";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { toast } from "sonner";
@@ -22,17 +23,17 @@ export default function Home() {
     try {
       const parsedData = await parseExcel(selectedFile);
       if (parsedData.headers.length === 0) {
-        toast.error("Excel file appears to be empty or invalid.");
+        toast.error("Excel 文件似乎为空或无效。");
         return;
       }
       setFile(selectedFile);
       setData(parsedData);
       setPersonField("");
       setContentFields([]);
-      toast.success(`Loaded ${parsedData.data.length} rows.`);
+      toast.success(`已加载 ${parsedData.data.length} 行数据。`);
     } catch (error) {
       console.error(error);
-      toast.error("Failed to parse Excel file.");
+      toast.error("解析 Excel 文件失败。");
     }
   };
 
@@ -97,13 +98,13 @@ export default function Home() {
       }
 
       if (errorCount === 0) {
-        toast.success(`Successfully sent to ${successCount} recipients.`);
+        toast.success(`成功发送给 ${successCount} 位用户。`);
       } else {
-        toast.warning(`Finished. Sent: ${successCount}. Failed: ${errorCount}. Check console/env.`);
+        toast.warning(`发送完成。成功: ${successCount}，失败: ${errorCount}。请检查控制台/环境变量。`);
       }
     } catch (error) {
       console.error(error);
-      toast.error("Error sending messages.");
+      toast.error("发送消息时出错。");
     } finally {
       setIsSending(false);
     }
@@ -117,7 +118,7 @@ export default function Home() {
             ExcelSendLark
           </h1>
           <p className="text-muted-foreground text-lg">
-            Batch send Lark messages directly from your Excel files.
+            从 Excel 文件直接批量向飞书/Lark 发送消息。
           </p>
         </div>
 
@@ -127,13 +128,13 @@ export default function Home() {
           <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
             <div className="flex items-center justify-between">
               <div className="space-y-1">
-                <h2 className="text-xl font-semibold">Configuration</h2>
+                <h2 className="text-xl font-semibold">配置发送</h2>
                 <p className="text-sm text-muted-foreground">
-                  File: {file?.name} ({data.data.length} rows)
+                  文件: {file?.name} ({data.data.length} 行)
                 </p>
               </div>
               <Button variant="outline" onClick={handleReset} disabled={isSending}>
-                Upload Different File
+                上传其他文件
               </Button>
             </div>
 
@@ -145,13 +146,21 @@ export default function Home() {
               setContentFields={setContentFields}
             />
 
+            {data.data.length > 0 && (
+              <MessagePreview
+                data={data.data[0]}
+                personField={personField}
+                contentFields={contentFields}
+              />
+            )}
+
             <Card className="border-primary/20 bg-primary/5">
               <CardContent className="pt-6">
                 <div className="flex flex-col items-center justify-center space-y-4">
                   {isSending ? (
                     <div className="w-full space-y-2">
                       <div className="flex justify-between text-sm">
-                        <span>Sending...</span>
+                        <span>发送中...</span>
                         <span>{progress}%</span>
                       </div>
                       <Progress value={progress} className="w-full" />
@@ -164,12 +173,12 @@ export default function Home() {
                       disabled={!personField || contentFields.length === 0}
                     >
                       <Send className="mr-2 h-5 w-5" />
-                      Send to {data.data.length} People
+                      发送给 {data.data.length} 人
                     </Button>
                   )}
                   {!isSending && (!personField || contentFields.length === 0) && (
                     <p className="text-sm text-muted-foreground">
-                      Please select a recipient column and at least one content column.
+                      请选择一个接收人字段和至少一个内容字段。
                     </p>
                   )}
                 </div>
