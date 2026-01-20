@@ -5,7 +5,7 @@ export interface ExcelData {
     data: Record<string, any>[];
 }
 
-export const parseExcel = (file: File): Promise<ExcelData> => {
+export const parseExcel = (file: File, headerRow: number = 1): Promise<ExcelData> => {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = (e) => {
@@ -22,18 +22,22 @@ export const parseExcel = (file: File): Promise<ExcelData> => {
                     dateNF: 'yyyy-mm-dd'
                 });
 
-                if (jsonData.length === 0) {
+                const headerIndex = headerRow - 1; // Convert 1-based to 0-based
+                if (jsonData.length <= headerIndex) {
                     resolve({ headers: [], data: [] });
                     return;
                 }
 
-                const headers = jsonData[0] as string[];
-                const rows = jsonData.slice(1);
+                const headers = jsonData[headerIndex] as string[];
+                const rows = jsonData.slice(headerIndex + 1);
 
                 const formattedData = rows.map((row: any) => {
                     const obj: Record<string, any> = {};
                     headers.forEach((header, index) => {
-                        obj[header] = row[index];
+                        // Only add if header is not empty/undefined
+                        if (header) {
+                            obj[header] = row[index];
+                        }
                     });
                     return obj;
                 });

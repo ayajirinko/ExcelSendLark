@@ -3,22 +3,28 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Eye } from "lucide-react";
 import { Label } from "@/components/ui/label";
+import { ContentItem } from "@/lib/types";
 
 interface MessagePreviewProps {
     data: Record<string, any>;
     personField: string;
-    contentFields: string[];
+    contentItems: ContentItem[];
 }
 
-export function MessagePreview({ data, personField, contentFields }: MessagePreviewProps) {
-    if (!data || (!personField && contentFields.length === 0)) {
+export function MessagePreview({ data, personField, contentItems }: MessagePreviewProps) {
+    if (!data || (!personField && contentItems.length === 0)) {
         return null;
     }
 
     const recipient = personField ? data[personField] : "(未选择接收人)";
 
-    const content = contentFields.length > 0
-        ? contentFields.map(f => `${f}: ${data[f] ?? ""}`).join("\n")
+    const content = contentItems.length > 0
+        ? contentItems.map(item => {
+            if (item.type === "text") {
+                return item.value;
+            }
+            return `${item.value}: ${data[item.value] ?? ""}`;
+        }).join("\n")
         : "(未选择内容字段)";
 
     return (

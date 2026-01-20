@@ -7,46 +7,68 @@ import { parseExcel, ExcelData } from "@/lib/excel";
 import { MessagePreview } from "@/components/MessagePreview";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { Loader2, Send, CheckCircle2 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
+import { ContentItem } from "@/lib/types";
 
 export default function Home() {
   const [file, setFile] = useState<File | null>(null);
   const [data, setData] = useState<ExcelData | null>(null);
+  const [headerRow, setHeaderRow] = useState(1);
   const [personField, setPersonField] = useState<string>("");
-  const [contentFields, setContentFields] = useState<string[]>([]);
+  const [contentItems, setContentItems] = useState<ContentItem[]>([]);
   const [isSending, setIsSending] = useState(false);
   const [progress, setProgress] = useState(0);
 
   const handleFileSelect = async (selectedFile: File) => {
+    // Reset to default header row 1 on new file
+    setHeaderRow(1);
+    await processFile(selectedFile, 1);
+  };
+
+  const processFile = async (selectedFile: File, row: number) => {
     try {
-      const parsedData = await parseExcel(selectedFile);
+      const parsedData = await parseExcel(selectedFile, row);
       if (parsedData.headers.length === 0) {
-        toast.error("Excel 文件似乎为空或无效。");
-        return;
+        toast.error("Excel 文件似乎为空或无效（在该标题行设置下）。");
+        // Keep file but maybe show error state or empty data
       }
       setFile(selectedFile);
       setData(parsedData);
+      // Only reset mapping if file changed or headers changed drastically? 
+      // For simplicity, reset mapping to avoid invalid keys.
       setPersonField("");
-      setContentFields([]);
-      toast.success(`已加载 ${parsedData.data.length} 行数据。`);
+      setContentItems([]);
+      toast.success(`已加载 ${parsedData.data.length} 行数据 (标题行: ${row})。`);
     } catch (error) {
       console.error(error);
       toast.error("解析 Excel 文件失败。");
     }
   };
 
+  const handleHeaderRowChange = async (val: string) => {
+    const newRow = parseInt(val) || 1;
+    if (newRow < 1) return;
+    setHeaderRow(newRow);
+    if (file) {
+      await processFile(file, newRow);
+    }
+  };
+
   const handleReset = () => {
     setFile(null);
     setData(null);
+    setHeaderRow(1);
     setPersonField("");
-    setContentFields([]);
+    setContentItems([]);
     setProgress(0);
   };
 
   const handleSend = async () => {
-    if (!data || !personField || contentFields.length === 0) return;
+    if (!data || !personField || contentItems.length === 0) return;
 
     setIsSending(true);
     setProgress(0);
@@ -73,9 +95,13 @@ export default function Home() {
           continue;
         }
 
-        const lines = contentFields.map(f => {
-          const val = record[f] ?? "";
-          return `${f}: ${val}`;
+        const lines = contentItems.map(item => {
+          if (item.type === "text") {
+            return item.value;
+          } else {
+            const val = record[item.value] ?? "";
+            return `${item.value}: ${val}`;
+          }
         });
         const content = lines.join("\n");
 
@@ -129,9 +155,20 @@ export default function Home() {
             <div className="flex items-center justify-between">
               <div className="space-y-1">
                 <h2 className="text-xl font-semibold">配置发送</h2>
-                <p className="text-sm text-muted-foreground">
-                  文件: {file?.name} ({data.data.length} 行)
-                </p>
+                <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                  <span>文件: {file?.name} ({data.data.length} 行)</span>
+                  <div className="flex items-center gap-2">
+                    <Label htmlFor="headerRow" className="whitespace-nowrap">标题行号:</Label>
+                    <Input
+                      id="headerRow"
+                      type="number"
+                      min={1}
+                      value={headerRow}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleHeaderRowChange(e.target.value)}
+                      className="h-7 w-20 text-center"
+                    />
+                  </div>
+                </div>
               </div>
               <Button variant="outline" onClick={handleReset} disabled={isSending}>
                 上传其他文件
@@ -142,15 +179,15 @@ export default function Home() {
               headers={data.headers}
               personField={personField}
               setPersonField={setPersonField}
-              contentFields={contentFields}
-              setContentFields={setContentFields}
+              contentItems={contentItems}
+              setContentItems={setContentItems}
             />
 
             {data.data.length > 0 && (
               <MessagePreview
                 data={data.data[0]}
                 personField={personField}
-                contentFields={contentFields}
+                contentItems={contentItems}
               />
             )}
 
@@ -170,13 +207,13 @@ export default function Home() {
                       size="lg"
                       className="w-full md:w-auto min-w-[200px] text-lg"
                       onClick={handleSend}
-                      disabled={!personField || contentFields.length === 0}
+                      disabled={!personField || contentItems.length === 0}
                     >
                       <Send className="mr-2 h-5 w-5" />
                       发送给 {data.data.length} 人
                     </Button>
                   )}
-                  {!isSending && (!personField || contentFields.length === 0) && (
+                  {!isSending && (!personField || contentItems.length === 0) && (
                     <p className="text-sm text-muted-foreground">
                       请选择一个接收人字段和至少一个内容字段。
                     </p>

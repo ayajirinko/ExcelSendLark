@@ -36,7 +36,7 @@ async function getTenantAccessToken() {
 
 export async function POST(req: Request) {
     try {
-        const { recipient, content, receive_id_type = "open_id" } = await req.json();
+        const { recipient, content, receive_id_type = "user_id" } = await req.json();
 
         if (!recipient || !content) {
             return NextResponse.json(
